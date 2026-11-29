@@ -1,0 +1,153 @@
+---
+title: "数据库学习笔记：分清数据库、托管服务与数据访问工具"
+date: "2026-11-29"
+excerpt: "从数据库系统、托管服务、数据访问工具和客户端的职责出发，梳理常见技术搭配，以及索引、事务、迁移和备份等工程能力。"
+category: "backend"
+tags: ["database", "postgresql", "mysql", "redis", "orm"]
+draft: false
+---
+
+学习数据库时，除了 MySQL、PostgreSQL，还会接触 Neon、Prisma、Navicat 等名称。它们处于不同层次，解决的问题也不同。
+
+| 层次 | 回答的问题 | 常见名称 |
+| --- | --- | --- |
+| 数据库系统 | 数据以什么方式组织、存储和查询？ | MySQL、PostgreSQL、Redis、MongoDB |
+| 数据库托管 | 数据库运行在哪里，谁维护服务器？ | 阿里云 RDS、腾讯云数据库、AWS RDS、Neon |
+| 数据访问工具 | 后端代码怎么操作数据库？ | 数据库驱动、MyBatis、JPA、Prisma、Drizzle |
+| 数据库客户端 | 开发者怎么查看表、执行 SQL？ | Navicat、DBeaver、DataGrip、TablePlus |
+| 工程管理 | 怎么改表、处理故障和安全上线？ | 迁移、备份、监控、权限、环境隔离 |
+
+先区分这些层次，再理解它们如何组成一条完整的数据访问链路。
+
+## 一、用途不同的数据库
+
+不同数据库有各自擅长的场景，一个项目也可能同时使用多种数据库或搜索系统。
+
+| 技术 | 主要用途 | 学习重点 |
+| --- | --- | --- |
+| **MySQL / PostgreSQL** | 用户、订单、文章等核心业务数据 | 建表、SQL、关联、索引、事务 |
+| **Redis** | 缓存、计数、限流等 | 内存访问与数据结构、过期机制、缓存一致性 |
+| **SQLite** | 本地工具、桌面应用、嵌入式场景 | 数据库可以直接存成文件，无需独立数据库服务 |
+| **MongoDB** | 按文档模型组织数据 | 文档与关系表的数据建模差别 |
+| **Elasticsearch** | 全文搜索、日志检索等 | 搜索系统与业务数据库如何配合 |
+
+例如，一个商品系统可以这样分工：
+
+```text
+MySQL 保存商品的正式数据
+Redis 缓存热门商品
+Elasticsearch 提供商品搜索
+```
+
+这种组合需要处理数据同步问题：商品信息更新后，缓存和搜索索引也需要相应更新。
+
+入门阶段可以优先学透 **MySQL 或 PostgreSQL，再学习 Redis**。MongoDB、Elasticsearch 可以先了解适用场景。
+
+Stack Overflow 2026 年开发者调查中，PostgreSQL、MySQL、Redis 都有较多受访者使用。调查反映的是受访者的使用情况，具体公司的选择仍会受到行业、业务和现有技术栈的影响。[Stack Overflow 数据库调查](https://survey.stackoverflow.co/2026/technology/data/databases)
+
+## 二、数据库托管解决什么问题
+
+“托管”是把数据库的运行和部分运维工作交给服务商。
+
+例如，PostgreSQL 是数据库系统，Neon 是提供托管 PostgreSQL 及配套能力的平台。选择 PostgreSQL 后，仍然需要决定它运行在哪里、由谁维护。
+
+常见的托管服务包括：
+
+| 托管服务 | 提供什么 | 选型时通常考虑什么 |
+| --- | --- | --- |
+| [阿里云 RDS](https://help.aliyun.com/zh/rds/) | MySQL、PostgreSQL 等关系型数据库 | 是否已经使用阿里云，网络和运维体系是否匹配 |
+| [腾讯云数据库](https://cloud.tencent.com/product/cdb) | MySQL，以及独立的 PostgreSQL 产品 | 是否已经使用腾讯云，地域和配套服务是否合适 |
+| [AWS RDS](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/Welcome.html) | 多种托管关系型数据库 | AWS 基础设施、权限、网络与运维需求 |
+| [Google Cloud SQL](https://cloud.google.com/sql/docs/introduction) | MySQL、PostgreSQL、SQL Server | Google Cloud 生态和部署地域 |
+| [Neon](https://neon.com/docs) | 托管 PostgreSQL，以及配套后端能力 | 数据库分支、计算方式、连接方式和费用结构 |
+| [Supabase](https://supabase.com/docs/guides/getting-started/architecture) | PostgreSQL，以及 Auth、Storage、Realtime 等服务 | 是否需要同时使用这些配套后端服务 |
+
+另外，也可以自己租服务器，通过安装包或 Docker 运行 MySQL、PostgreSQL。这样控制权更大，但服务器维护、数据库升级、备份和故障恢复也需要自行承担。
+
+实际工作中，**公司已有的基础设施会明显影响选择**。例如，应用、监控和权限管理都在某个云平台上，继续使用该平台的数据库服务，通常更容易统一管理。
+
+比较托管产品时，可以先看几个问题：
+
+- 应用与数据库是否靠近，网络延迟和可达性如何？
+- 备份保留多久，能否恢复到需要的时间点？
+- 如何计费，计算、存储、流量是否分别收费？
+- 是否需要高可用、只读实例或专有网络？
+- 以后迁移时，会受到多少平台特有服务的影响？
+
+## 三、后端代码如何访问数据库
+
+最直接的访问方式是编写 SQL：
+
+```sql
+SELECT id, name FROM users WHERE id = 123;
+```
+
+实际项目中，SQL 通常需要配合数据库驱动、连接管理和数据访问工具使用。以常见的关系型数据库项目为例，访问链路可以简化为：
+
+```text
+业务代码
+   ↓
+直接执行 SQL / ORM / SQL 映射工具
+   ↓
+数据库驱动与连接池
+   ↓
+MySQL 或 PostgreSQL
+```
+
+不同语言生态有不同的访问方式：
+
+| 后端语言 | 常见访问方式 |
+| --- | --- |
+| Java | JDBC、MyBatis、JPA/Hibernate |
+| TypeScript / JavaScript | `mysql2`、`pg`、Prisma、Drizzle |
+| Python | Django ORM、SQLAlchemy |
+
+这些工具的抽象程度不同。例如，Drizzle 提供接近 SQL 的查询 API；Prisma 提供生成的类型安全查询客户端和迁移工具。选择时通常会考虑团队熟悉程度、查询复杂度和调试方式。[Drizzle 文档](https://orm.drizzle.team/docs/overview)、[Prisma 文档](https://www.prisma.io/docs/orm/overview/introduction/what-is-prisma)
+
+**ORM 能减少重复代码，理解 SQL 仍然是分析查询行为的基础。** 排查慢查询、索引和事务问题时，需要知道工具最终执行了什么 SQL。
+
+数据库客户端则承担人工操作的入口。Navicat、DBeaver、DataGrip、TablePlus 等工具，可以用于查看表结构、检查数据和执行 SQL；业务代码通常通过驱动或数据访问工具连接数据库。
+
+## 四、项目中的搭配方式
+
+下面几种组合可以帮助理解各层如何配合，具体项目会有差异：
+
+| 场景 | 一种组合示例 |
+| --- | --- |
+| Java 业务后端 | Spring Boot + MyBatis/JPA + MySQL/PostgreSQL，按需要加入 Redis |
+| TypeScript 后端 | Node.js 框架 + Prisma/Drizzle + PostgreSQL/MySQL |
+| 小型全栈 Web 产品 | Next.js + 数据访问工具 + 托管数据库 |
+| 本地工具或桌面应用 | 应用代码 + SQLite |
+
+这些组合都可以支持用户、订单、内容等业务。团队通常会综合判断：**已有代码是什么、成员熟悉什么、业务需要什么，以及能够承担多少运维工作。**
+
+以 `Next.js + Drizzle + Neon PostgreSQL` 为例：
+
+```text
+Next.js 中的服务端业务代码
+   ↓ 使用 Drizzle 组织查询
+数据库驱动
+   ↓ 连接数据库
+Neon 托管的 PostgreSQL
+```
+
+其中，Next.js 承载应用逻辑，Drizzle 帮助代码访问数据，PostgreSQL 负责数据存储与查询，Neon 提供数据库托管。这几个名称分别对应不同职责。
+
+## 五、需要逐步掌握的工程能力
+
+理解产品名称之后，还需要学习数据库在实际项目中如何稳定运行。
+
+| 能力 | 解决的实际问题 |
+| --- | --- |
+| **索引与 `EXPLAIN`** | 数据变多后，查询为什么慢？ |
+| **事务与锁** | 多次写入怎样一起成功？并发修改如何处理？ |
+| **数据库约束** | 怎样阻止重复业务编号、无效关联等错误数据？ |
+| **连接池** | 怎样复用连接，避免把数据库连接耗尽？ |
+| **数据库迁移** | 多个人开发时，怎样管理并同步各环境的表结构变更？ |
+| **幂等处理** | 请求超时重试后，怎样避免重复写入？ |
+| **权限与参数化查询** | 怎样限制访问范围、避免 SQL 注入？ |
+| **备份与恢复** | 数据误删或服务故障后，怎样找回来？ |
+
+托管平台承担部分基础运维后，团队仍需要负责表结构、SQL、业务权限，以及恢复方案是否真正可用。
+
+后续接触新的数据库相关工具时，可以先判断它处于哪一层、承担什么职责，再沿着业务代码到数据库的链路理解它的作用。
