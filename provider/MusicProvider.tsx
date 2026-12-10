@@ -47,6 +47,7 @@ type MusicContextValue = {
   volume: number;
   changeVolume: (volume: number) => void;
   toggleMute: () => void;
+  preparePlayback: () => void;
   togglePlayback: () => Promise<void>;
   getPlaybackTime: () => number;
 };
@@ -145,20 +146,21 @@ export function MusicProvider({ children }: { children: ReactNode }) {
     }
   }, [pathname]);
 
+  const preparePlayback = useCallback(() => {
+    if (online) { void onlineRef.current?.prepare().catch(() => {}); return; }
+    const audio = audioRef.current;
+    if (audio && audio.preload !== "auto") { audio.preload = "auto"; audio.load(); }
+  }, [online]);
+
   useEffect(() => {
-    // Warm up on hover, keyboard focus or touch before navigation completes.
-    const prepare = () => {
-      if (online) { void onlineRef.current?.prepare().catch(() => {}); return; }
-      const audio = audioRef.current;
-      if (audio && audio.preload !== "auto") { audio.preload = "auto"; audio.load(); }
-    };
+    // Prepare on the home page, and on intent before navigating to the deck.
     const onIntent = (event: Event) => {
       const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>("a[href]") : null;
       if (!link) return;
       const url = new URL(link.href);
-      if (url.origin === location.origin && (url.pathname === "/playground" || url.pathname.startsWith("/playground/"))) prepare();
+      if (url.origin === location.origin && (url.pathname === "/playground" || url.pathname.startsWith("/playground/"))) preparePlayback();
     };
-    if (pathname.startsWith("/playground") && !online) prepare();
+    if (pathname === "/" || (pathname.startsWith("/playground") && !online)) preparePlayback();
     document.addEventListener("pointerover", onIntent, { passive: true });
     document.addEventListener("focusin", onIntent);
     document.addEventListener("pointerdown", onIntent, { passive: true });
@@ -167,7 +169,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
       document.removeEventListener("focusin", onIntent);
       document.removeEventListener("pointerdown", onIntent);
     };
-  }, [online, pathname]);
+  }, [online, pathname, preparePlayback]);
 
   const prepareAudio = useCallback((audio: HTMLAudioElement) => {
     // External direct links can play natively without requiring Web Audio CORS.
@@ -228,7 +230,7 @@ export function MusicProvider({ children }: { children: ReactNode }) {
 
   const toggleMute = useCallback(() => changeVolume(volumeRef.current === 0 ? lastVolumeRef.current : 0), []);
   const getPlaybackTime = useCallback(() => TURNTABLE_RECORD.src ? audioRef.current?.currentTime ?? 0 : onlineRef.current?.getTime() ?? 0, []);
-  const value = useMemo(() => ({ status, volume, changeVolume, toggleMute, togglePlayback, getPlaybackTime }), [status, volume, toggleMute, togglePlayback, getPlaybackTime]);
+  const value = useMemo(() => ({ status, volume, changeVolume, toggleMute, preparePlayback, togglePlayback, getPlaybackTime }), [status, volume, toggleMute, preparePlayback, togglePlayback, getPlaybackTime]);
 
   return (
     <MusicContext.Provider value={value}>
