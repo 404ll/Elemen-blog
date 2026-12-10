@@ -1,85 +1,59 @@
 'use client';
 import ArticleList from "@/components/card/ArticleList";
-import { CATEGORIES } from "@/constant";
+import DoodleIcon from "@/components/ui/DoodleIcon";
+import BlogCategories from "@/components/blog/BlogCategories";
 import Link from "next/link";
-import { useState, useMemo } from "react";
+import { useState, useMemo, useDeferredValue } from "react";
 import Fuse from "fuse.js";
 import { Search, X } from "lucide-react";
 import type { Post } from "@/types";
+import styles from "./BlogClient.module.css";
 
 type BlogClientProps = {
   posts: Post[];
   initialSearchTerm?: string;
 };
 
+const PAGE_SIZE = 24;
+
 export default function BlogClient({ posts, initialSearchTerm = "" }: BlogClientProps) {
   const [searchTerm, setSearchTerm] = useState(initialSearchTerm);
-
-  // 创建 Fuse 实例用于模糊搜索
+  const [category, setCategory] = useState("all");
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
+  const [searchOpen, setSearchOpen] = useState(Boolean(initialSearchTerm));
+  const deferredSearch = useDeferredValue(searchTerm);
   const fuse = useMemo(() => new Fuse(posts, {
-    keys: ['title', 'subtitle', 'excerpt', 'category'],
-    threshold: 0.3, // 模糊匹配阈值，越小越精确
-    ignoreLocation: true, // 忽略位置，全文搜索
+    keys: ['title', 'subtitle', 'excerpt', 'category', 'tags'],
+    threshold: 0.3,
+    ignoreLocation: true,
   }), [posts]);
-
-  // 根据搜索词过滤文章
   const filteredPosts = useMemo(() => {
-    if (!searchTerm.trim()) return posts;
-    return fuse.search(searchTerm).map(result => result.item);
-  }, [searchTerm, fuse, posts]);
+    const results = deferredSearch.trim() ? fuse.search(deferredSearch).map((result) => result.item) : posts;
+    return category === "all" ? results : results.filter((post) => post.category === category);
+  }, [deferredSearch, fuse, posts, category]);
+  const visiblePosts = filteredPosts.slice(0, visibleCount);
+  const isFiltered = category !== "all" || searchTerm.trim().length > 0;
 
   return (
-    <main id="main-content" className="pt-28 pb-16">
-      <div className="max-w-[1080px] mx-auto px-5 sm:px-8 space-y-7">
-        <div className="space-y-2">
-          <h1 className="text-[2rem] font-semibold tracking-[-0.035em] text-[#191916] transition-colors dark:text-stone-100">
-            文章
-          </h1>
-          <div className="flex flex-wrap gap-2 pt-2">
-            {Object.entries(CATEGORIES).map(([key, meta]) => (
-              <Link
-                key={key}
-                href={`/blog/${key}`}
-                className="inline-flex items-center rounded-full border border-[#dedbd4] px-3.5 py-2 text-xs text-[#68655f] transition-colors hover:border-[#bdb6aa] hover:bg-[#fffefa] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c45330] dark:border-[#34342f] dark:text-stone-300 dark:hover:bg-[#252521]"
-              >
-                <span>{meta.name}</span>
-              </Link>
-            ))}
+    <main id="main-content" className={styles.page}>
+      <div className={styles.container}>
+        <header className={styles.intro}>
+          <DoodleIcon name="blog" className={styles.headingIcon} />
+          <div><h1 lang="en">blog</h1><p className={styles.deck}>写代码，也记下一点自己的想法。</p></div>
+          <button type="button" className={styles.searchToggle} aria-label="搜索文章" aria-expanded={searchOpen} aria-controls="archive-search" onClick={() => setSearchOpen((open) => !open)}>{searchOpen ? <X size={20} aria-hidden="true" /> : <Search size={20} aria-hidden="true" />}{searchTerm.trim() && <span className="sr-only">（搜索已启用）</span>}</button>
+        </header>
+        {searchOpen && (
+          <div id="archive-search" className={styles.searchPanel}>
+            <div className={styles.search}><Search size={17} aria-hidden="true" /><label htmlFor="article-search" className="sr-only">搜索文章</label><input id="article-search" name="q" type="search" placeholder="搜索文章…" autoComplete="off" value={searchTerm} onChange={(event) => { setSearchTerm(event.target.value); setVisibleCount(PAGE_SIZE); }} />{searchTerm && <button type="button" aria-label="清空搜索" onClick={() => { setSearchTerm(""); setVisibleCount(PAGE_SIZE); }}><X size={16} aria-hidden="true" /></button>}</div>
           </div>
-        </div>
-
-        {/* 搜索框 */}
-        <div className="relative">
-          <label htmlFor="article-search" className="sr-only">搜索文章</label>
-          <input
-            id="article-search"
-            name="q"
-            type="search"
-            placeholder="搜索文章…"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full rounded-full border border-[#dedbd4] bg-[#fffefa] py-3.5 pl-11 pr-12 text-sm text-[#282824] outline-none placeholder:text-[#87837a] focus:border-[#bc7256] focus:ring-2 focus:ring-[#bc7256]/15 dark:border-[#34342f] dark:bg-[#1b1b18] dark:text-stone-100"
-          />
-          <Search aria-hidden="true" className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-[#87837a]" strokeWidth={1.8} />
-          {searchTerm && (
-            <button
-              onClick={() => setSearchTerm("")}
-              aria-label="清空搜索"
-              className="absolute right-4 top-1/2 -translate-y-1/2 rounded-full p-1 text-[#87837a] hover:bg-[#f2f1ed] hover:text-[#c45330] focus-visible:outline-2 focus-visible:outline-[#c45330]"
-            >
-              <X aria-hidden="true" className="h-4 w-4" />
-            </button>
-          )}
-        </div>
-
-        {/* 搜索结果计数 */}
-        {searchTerm && (
-          <p className="text-sm text-gray-500 dark:text-[#87837a]" aria-live="polite">
-            找到 {filteredPosts.length} 篇文章
-          </p>
         )}
-
-        <ArticleList posts={filteredPosts} />
+        <BlogCategories posts={posts} activeCategory={category} onCategoryChange={(key) => { setCategory(key); setVisibleCount(PAGE_SIZE); }} />
+        <section aria-label="文章列表" aria-busy={searchTerm !== deferredSearch}>
+          {isFiltered && <p className={styles.resultCount} role="status">找到 {filteredPosts.length} 篇文章</p>}
+          {visiblePosts.length > 0 ? <ArticleList posts={visiblePosts} /> : <div className={styles.empty}><h2>没有找到相关文章</h2><p>换一个关键词，或清除筛选。</p><button type="button" onClick={() => { setSearchTerm(""); setCategory("all"); setVisibleCount(PAGE_SIZE); }}>查看全部文章</button></div>}
+          {visibleCount < filteredPosts.length ? <div className={styles.more}><button type="button" onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}>继续翻阅</button><span>已展示 {visiblePosts.length} / {filteredPosts.length} 篇</span></div> : null}
+        </section>
+        <footer className={styles.footer}><Link href="/" lang="en">back home</Link><span lang="en">copyright © {new Date().getFullYear()}, elemen.</span></footer>
       </div>
     </main>
   );

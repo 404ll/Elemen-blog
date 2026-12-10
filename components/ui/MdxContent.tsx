@@ -116,7 +116,7 @@ export const mdxComponents = {
 
   a: (props: BasicProps) => (
     <a
-      className="font-semibold text-[#d94e20] underline decoration-[#f05a28]/35 decoration-1 underline-offset-4 transition-colors hover:text-[#a93612] hover:decoration-[#f05a28] dark:text-orange-300 dark:hover:text-orange-200"
+      className="font-semibold text-[#d94e20] underline decoration-[#f05a28]/35 decoration-1 underline-offset-4 transition-colors hover:text-[var(--site-hover)] hover:decoration-[var(--site-hover)] dark:text-orange-300"
       {...props}
     />
   ),
@@ -147,7 +147,7 @@ export const mdxComponents = {
   ),
 
   tr: (props: BasicProps) => (
-    <tr className="border-b transition-colors hover:bg-gray-50/50 dark:hover:bg-gray-800/50 dark:border-gray-800" {...props} />
+    <tr className="border-b transition-colors hover:bg-[var(--site-hover-tint)] dark:border-gray-800" {...props} />
   ),
 
   th: (props: BasicProps) => (

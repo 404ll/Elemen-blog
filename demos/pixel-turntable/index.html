@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <title>Running Up That Hill · 像素黑胶唱机</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100svh; display: grid; place-items: center; padding: 36px 20px;
+      background: #1b1a24; color: #e9dcc4;
+      background-image: linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);
+      background-size: 8px 8px; font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+    }
+    button, input { font: inherit; }
+    button { color: inherit; cursor: pointer; }
+    button:focus-visible, input:focus-visible { outline: 2px solid #f0a94a; outline-offset: 6px; }
+    .player { width: min(768px, 100%); text-align: center; }
+    .stage { position: relative; width: 100%; margin: -10px 0 -42px; }
+    canvas { display: block; width: 100%; height: auto; aspect-ratio: 4/3; image-rendering: pixelated; image-rendering: crisp-edges; }
+    canvas[data-hover="arm"] { cursor: pointer; }
+    .volume-slider {
+      position: absolute; left: 80.73%; top: 41.67%; width: 13.02%; height: 20.83%;
+      margin: 0; padding: 0; writing-mode: vertical-lr; direction: rtl;
+      opacity: 0; cursor: ns-resize; touch-action: none;
+    }
+    .stage:has(.volume-slider:focus-visible)::after {
+      content: ""; position: absolute; left: 84%; top: 39.5%; width: 7%; height: 25%;
+      border: 1px dashed #ffe4a5; pointer-events: none;
+    }
+    h1 { margin: 0 0 8px; font-size: clamp(19px, 4vw, 27px); font-weight: 500; line-height: 1.4; letter-spacing: -.8px; }
+    .artist { margin: 0; font-size: 12px; color: #aaa0b3; line-height: 1.8; }
+    .artist span { color: #d5c5b0; }
+    .transport { max-width: 380px; margin: 26px auto 0; }
+    .controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .status, .mute { border: 0; background: none; padding: 8px 0; font-size: 11px; letter-spacing: 1px; }
+    .status { color: #f0a94a; display: flex; align-items: center; gap: 9px; }
+    .status::before { content: ""; width: 6px; height: 6px; background: currentColor; flex-shrink: 0; }
+    .status[data-playing="true"]::before { animation: pulse 1.5s steps(2) infinite; }
+    .mute { display: flex; align-items: center; gap: 8px; color: #aaa0b3; font-size: 10px; }
+    .mute svg { width: 14px; height: 14px; }
+    .seek { width: 100%; height: 20px; accent-color: #f0a94a; cursor: pointer; margin: 5px 0 0; }
+    .seek:disabled { opacity: .25; cursor: default; }
+    .times { display: flex; justify-content: space-between; color: #aaa0b3; font-size: 10px; font-variant-numeric: tabular-nums; }
+    .message { color: #ffb79b; font: 12px/1.8 system-ui, sans-serif; max-width: 440px; margin: 12px auto 0; }
+    .message:empty { display: none; }
+    .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    @keyframes pulse { 50% { opacity: .4; } }
+    @media (max-width: 540px) {
+      body { padding: 32px 16px; }
+      .stage { margin: 4px 0 -16px; }
+      .transport { width: 85%; margin-top: 21px; }
+    }
+    @media (prefers-reduced-motion: reduce) { .status[data-playing="true"]::before { animation: none; } }
+  </style>
+</head>
+<body>
+  <main class="player" aria-label="像素黑胶唱机">
+    <div class="stage">
+      <canvas id="cv" width="192" height="144" aria-hidden="true"></canvas>
+      <input id="volume" class="volume-slider" type="range" min="0" max="100" value="56" step="1" aria-label="音量" aria-valuetext="56%" aria-orientation="vertical" title="音量：56%">
+    </div>
+    <h1 lang="en">Running Up That Hill</h1>
+    <p class="artist" lang="en">(A Deal With God)<br><span>Kate Bush</span> · Hounds of Love</p>
+    <div class="transport">
+      <div class="controls">
+        <button id="play" class="status" type="button" aria-label="播放音乐" data-playing="false"><span id="status" role="status">READY TO PLAY</span></button>
+        <button id="mute" class="mute" type="button" aria-label="静音" aria-pressed="false" title="静音">
+          <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2 6h3l4-3v10l-4-3H2V6Z" stroke="currentColor"/><path id="sound-waves" d="M11 5c2 1 2 5 0 6m2-8c3 2 3 8 0 10" stroke="currentColor"/></svg>
+          <span id="volume-value">56%</span>
+        </button>
+      </div>
+      <label class="sr-only" for="seek">播放进度</label>
+      <input id="seek" class="seek" type="range" min="0" max="100" value="0" step="0.1" disabled aria-valuetext="0:00" title="播放进度">
+      <div class="times" aria-hidden="true"><span id="elapsed">0:00</span><span id="duration">--:--</span></div>
+    </div>
+    <p class="message" id="message" role="alert"></p>
+    <audio id="audio" src="./audio/running-up-that-hill.mp3" preload="metadata"></audio>
+  </main>
+  <script>
+  (() => {
+    'use strict';
+
+    const W = 192, H = 144, K = 0.56;
+    const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+    const audio = document.getElementById('audio');
+    const playButton = document.getElementById('play'), status = document.getElementById('status');
+    const volumeSlider = document.getElementById('volume'), volumeValue = document.getElementById('volume-value');
+    const muteButton = document.getElementById('mute'), seek = document.getElementById('seek');
+    const elapsed = document.getElementById('elapsed'), durationLabel = document.getElementById('duration');
+    const message = document.getElementById('message'), soundWaves = document.getElementById('sound-waves');
+    const C = { rec:'#17161e',groove:'#22212c',gap:'#34334a',sheen:'#5b5a78',sheen2:'#3d3c55',edge:'#2e2d3a',run:'#0f0e14',
+      label:'#f0a94a',labelD:'#b8702a',hole:'#0c0b10',arm:'#d9d6e0',armD:'#8f8b9c',armH:'#fff3c4' };
+    const P = { x:152,y:40 }, L = 52, REST = 1.74, PLAY = 2.36, CX = 84, CY = 64, R = 46;
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    const VOLUME_KEY = 'pixel-turntable-volume-v1';
+    let playing = false, loading = false, a = REST, h = 4, rot = 0, omega = 0, hover = false, notes = [], noteT = 0;
+    let volume = .56, lastVolume = .56, playRequest = 0;
+    let audioContext = null, gain = null;
+    let strangeTime = 0, strangeAmount = 0;
+    const NOTE = ['..##.','..#.#','..#..','..#..','###..','###..'];
+    ctx.imageSmoothingEnabled = false;
+
+    function rect(c,x,y,w,h,col) { c.fillStyle=col;c.fillRect(x|0,y|0,w,h); }
+    function ell(c,cx,cy,rx,ry,col) { c.fillStyle=col;for(let y=-ry;y<=ry;y++){const half=Math.floor(rx*Math.sqrt(Math.max(0,1-(y/ry)*(y/ry))));c.fillRect(cx-half,cy+y,half*2+1,1);} }
+    function line(c,x0,y0,x1,y1,col,w=1) {
+      x0|=0;y0|=0;x1|=0;y1|=0;c.fillStyle=col;
+      const dx=Math.abs(x1-x0),dy=-Math.abs(y1-y0),sx=x0<x1?1:-1,sy=y0<y1?1:-1;let e=dx+dy;
+      for(;;){c.fillRect(x0,y0,w,w);if(x0===x1&&y0===y1)break;const e2=2*e;if(e2>=dy){e+=dy;x0+=sx;}if(e2<=dx){e+=dx;y0+=sy;}}
+    }
+
+    // The original pixel artwork is pre-rendered once; moving parts are drawn below.
+    const deck = document.createElement('canvas'); deck.width=W;deck.height=H;
+    const d=deck.getContext('2d');
+    (() => {
+      rect(d,18,118,160,3,'rgba(0,0,0,.35)');
+      rect(d,22,114,10,5,'#2a2833');rect(d,164,114,10,5,'#2a2833');
+      rect(d,14,103,168,13,'#6b3f28');rect(d,14,115,168,1,'#3a2014');rect(d,14,103,168,1,'#4e2d1c');
+      rect(d,14,20,168,83,'#9a6240');rect(d,15,20,166,1,'#c07f52');
+      let s=5;const r=()=>(s=(s*16807)%2147483647)/2147483647;
+      for(let i=0;i<70;i++){const y=21+Math.floor(r()*81),x=15+Math.floor(r()*150),w=6+Math.floor(r()*24);rect(d,x,y,Math.min(w,181-x),1,r()<.6?'#8a5536':'#a96d48');}
+      d.clearRect(14,20,1,1);d.clearRect(181,20,1,1);d.clearRect(14,115,1,1);d.clearRect(181,115,1,1);
+      rect(d,13,21,1,94,'#3a2014');rect(d,182,21,1,94,'#3a2014');rect(d,15,19,166,1,'#3a2014');
+      rect(d,40,107,5,5,'#2a2833');rect(d,41,108,3,2,'#7d7a8a');
+      rect(d,52,108,14,2,'#4e2d1c');rect(d,70,108,14,2,'#4e2d1c');
+      rect(d,150,107,22,5,'#2a2833');rect(d,152,108,4,3,'#f0a94a');rect(d,158,108,4,3,'#5c5a68');rect(d,164,108,4,3,'#5c5a68');
+      ell(d,CX,CY+4,51,29,'#24232c');ell(d,CX,CY+2,51,29,'#3a3946');ell(d,CX,CY,51,29,'#7a7888');ell(d,CX,CY,49,28,'#4a4858');
+      for(let k=0;k<40;k++){const angle=k/40*Math.PI*2;const x=Math.round(CX+Math.cos(angle)*50),y=Math.round(CY+Math.sin(angle)*28.5);if(Math.sin(angle)>0.1)rect(d,x,y+2,1,1,'#9a98a8');}
+      ell(d,P.x,P.y+3,8,5,'#24232c');ell(d,P.x,P.y,8,5,'#5c5a68');ell(d,P.x,P.y,6,4,'#8f8b9c');
+      const rx=Math.round(P.x+L*Math.cos(REST)),ry=Math.round(P.y+L*Math.sin(REST)*K);
+      rect(d,rx-1,ry-3,3,5,'#2a2833');rect(d,rx-1,ry-3,3,1,'#7d7a8a');
+      rect(d,166,60,3,30,'#5e3826');
+      for(let y=60;y<=90;y+=6)rect(d,172,y,2,1,'#bb8055');
+    })();
+
+    // Native-resolution sprites share the turntable's pixel grid; no image assets or filters.
+    function createDemogorgonFrame(frame) {
+      const sprite=document.createElement('canvas');sprite.width=24;sprite.height=32;
+      const s=sprite.getContext('2d'),phase=frame/8*Math.PI*2,stride=Math.sin(phase);
+      const bob=frame===1||frame===2||frame===5||frame===6?1:0;
+      const skin='#a18b92',shade='#685969',edge='#342b3e',light='#c4adb0';
+      const footL={x:10+Math.round(stride*3),y:29-Math.round(Math.max(0,-Math.cos(phase))*2)};
+      const footR={x:13-Math.round(stride*3),y:29-Math.round(Math.max(0,Math.cos(phase))*2)};
+      function limb(x0,y0,x1,y1,x2,y2,color) {
+        line(s,x0,y0,x1,y1,edge,3);line(s,x1,y1,x2,y2,edge,3);
+        line(s,x0,y0,x1,y1,color,2);line(s,x1,y1,x2,y2,color,2);
+      }
+      // Long arms and bent knees keep the silhouette recognizable at 24 × 32 pixels.
+      limb(13,20+bob,14,25,footR.x,footR.y,shade);rect(s,footR.x,footR.y+1,4,1,shade);
+      limb(10,14+bob,7,18+bob,6-Math.round(stride*2),23+bob,shade);
+      rect(s,5-Math.round(stride*2),24+bob,3,1,light);
+      rect(s,10,12+bob,5,3,edge);rect(s,9,14+bob,7,3,edge);rect(s,10,17+bob,5,4,edge);
+      rect(s,10,14+bob,5,3,skin);rect(s,11,17+bob,3,4,skin);
+      rect(s,11,14+bob,1,6,light);rect(s,13,15+bob,2,1,shade);rect(s,13,17+bob,1,1,shade);
+      limb(10,20+bob,9,25,footL.x,footL.y,skin);rect(s,footL.x,footL.y+1,4,1,light);
+      limb(14,14+bob,17,18+bob,17+Math.round(stride*2),22+bob,skin);
+      rect(s,17+Math.round(stride*2),23+bob,3,1,light);rect(s,19+Math.round(stride*2),22+bob,1,2,light);
+      // Five fleshy petals, a dark mouth, and a ring of tiny ivory teeth.
+      const hx=5,hy=1+bob;
+      for(const [x,y,rx,ry] of [[6,3,2,3],[2,5,2,2],[10,5,2,2],[4,9,2,2],[8,9,2,2]]) {
+        ell(s,hx+x,hy+y,rx,ry,'#522d45');
+        ell(s,hx+x,hy+y,Math.max(1,rx-1),Math.max(1,ry-1),'#bd737f');
+      }
+      rect(s,hx+6,hy+1,1,3,'#e0a0a0');rect(s,hx+1,hy+5,2,1,'#d99496');
+      rect(s,hx+10,hy+5,2,1,'#d99496');rect(s,hx+3,hy+9,1,2,'#d99496');rect(s,hx+9,hy+9,1,2,'#d99496');
+      ell(s,hx+6,hy+6,3,3,'#863d58');ell(s,hx+6,hy+6,2,2,'#211926');
+      for(const [x,y] of [[5,4],[7,4],[4,6],[8,6],[5,8],[7,8]])rect(s,hx+x,hy+y,1,1,'#f0dcc6');
+      rect(s,hx+6,hy+7,1,1,'#ad526b');
+      return sprite;
+    }
+    const demonFrames=Array.from({length:8},(_,i)=>createDemogorgonFrame(i));
+    const spores=Array.from({length:15},(_,i)=>({x:23+(i*47)%150,y:12+(i*31)%94,speed:2+(i%4),phase:i*1.7}));
+    function drawRift(x,y,height) {
+      const breath=.65+Math.sin(strangeTime*1.3)*.15;
+      ctx.globalAlpha=strangeAmount*breath;
+      for(let i=0;i<height;i++) {
+        const bend=Math.round(Math.sin(i*.9)*2),width=i===0||i===height-1?1:3;
+        rect(ctx,x+bend-1,y+i,width+2,1,'#66304c');
+        rect(ctx,x+bend,y+i,width,1,'#b04d66');
+        if(i%3!==0)rect(ctx,x+bend+1,y+i,1,1,'#ef8b8c');
+      }
+      ctx.globalAlpha=1;
+    }
+    function drawDemogorgon(min,max,speed,offset,ground,small=false) {
+      const length=max-min,distance=(strangeTime*speed+offset)%(length*2);
+      const direction=distance<length?1:-1,x=Math.round(min+(direction===1?distance:length*2-distance));
+      const frame=motion.matches?0:Math.floor(strangeTime*7+offset)%demonFrames.length;
+      const width=small?17:24,height=small?23:32;
+      ctx.save();ctx.globalAlpha=strangeAmount;
+      ell(ctx,x,ground+1,small?6:8,1,'rgba(15,10,22,.4)');
+      ctx.translate(x,ground-height+1);ctx.scale(direction,1);
+      ctx.drawImage(demonFrames[frame],-Math.floor(width/2),0,width,height);ctx.restore();
+    }
+    function drawStrangeBack() {
+      if(strangeAmount<.001)return;
+      drawRift(28,17,13);
+      drawDemogorgon(42,130,5,56,30,true);
+    }
+    function drawStrangeFront() {
+      if(strangeAmount<.001)return;
+      // A soft, stepped red seam sits inside the wooden front edge.
+      ctx.globalAlpha=strangeAmount*.4;
+      rect(ctx,19,103,154,1,'#b8546b');rect(ctx,25,104,143,1,'#66304c');ctx.globalAlpha=1;
+      drawDemogorgon(37,139,8,17,102);
+      for(const spore of spores) {
+        const x=Math.round(spore.x+Math.sin(strangeTime*.5+spore.phase)*3);
+        const y=Math.round(12+((spore.y-strangeTime*spore.speed)%94+94)%94);
+        ctx.globalAlpha=strangeAmount*(.2+(Math.sin(strangeTime+spore.phase)+1)*.12);
+        rect(ctx,x,y,1,1,spore.speed===2?'#d7929f':'#c7b7c5');
+      }
+      ctx.globalAlpha=1;
+    }
+
+    function tip() { return {x:P.x+L*Math.cos(a),y:P.y+L*Math.sin(a)*K}; }
+    function drawRecord() {
+      const ry=Math.ceil(R*K);
+      for(let y=-ry;y<=ry;y++)for(let x=-R;x<=R;x++){
+        const dy=y/K,r=Math.hypot(x,dy);if(r>R+.4)continue;
+        const ang=Math.atan2(dy,x);let col;
+        if(r<2)col=C.hole;
+        else if(r<13.5){const loc=((ang-rot)%(Math.PI*2)+Math.PI*2)%(Math.PI*2);
+          col=(r>11.8&&r<12.8)?C.labelD:((loc<.55&&r>4.5)||(loc>Math.PI&&loc<Math.PI+.25&&r>7&&r<10))?C.labelD:C.label;}
+        else if(r<16)col=C.run;
+        else if(r>R-1)col=C.edge;
+        else{const fr=Math.floor(r);col=(fr===25||fr===33||fr===40)?C.gap:(fr%2?C.rec:C.groove);
+          const sheen=Math.cos(2*ang+0.9);if(sheen>.965)col=C.sheen;else if(sheen>.88&&((x+y)&1))col=C.sheen2;}
+        rect(ctx,CX+x,CY+y,1,1,col);
+      }
+    }
+    function drawArm() {
+      const t=tip(),c=hover?C.armH:C.arm,top={x:P.x,y:P.y-6};
+      line(ctx,P.x+1,P.y+1,t.x+2,t.y+2+h*.6,'rgba(0,0,0,.35)',2);
+      rect(ctx,P.x-1,P.y-6,3,6,'#8f8b9c');rect(ctx,P.x-1,P.y-6,1,6,'#c9c6d2');
+      const cwx=top.x-7*Math.cos(a),cwy=top.y-7*Math.sin(a)*K;
+      rect(ctx,cwx-2,cwy-2,5,4,'#4a4858');rect(ctx,cwx-2,cwy-2,5,1,'#7d7a8a');
+      line(ctx,top.x,top.y+1,t.x,t.y-h+1,C.armD);line(ctx,top.x,top.y,t.x,t.y-h,c);
+      rect(ctx,t.x-2,t.y-h-1,5,3,c);rect(ctx,t.x,t.y-h+1,1,Math.max(1,h-1),'#f0a94a');rect(ctx,P.x,P.y-7,1,1,'#fff');
+    }
+    function drawNotes(dt) {
+      if(playing&&volume>0&&omega>2){noteT+=dt;if(noteT>.75){noteT=0;notes.push({x:110+Math.random()*30,y:34,t:0,c:Math.random()<.5?'#f0a94a':'#e9dcc4'});}}
+      notes=notes.filter(n=>n.t<3);
+      notes.forEach(n=>{n.t+=dt;const x=Math.round(n.x+Math.sin(n.t*3)*3),y=Math.round(n.y-n.t*9);
+        if(n.t>2.2&&((Math.floor(n.t*10))&1))return;
+        NOTE.forEach((row,j)=>[...row].forEach((ch,i)=>{if(ch==='#')rect(ctx,x+i,y+j,1,1,n.c);}));});
+    }
+    function drawVolume() {
+      const y=60+Math.round((1-volume)*27);
+      if(volumeSlider===document.activeElement)rect(ctx,164,y-1,7,5,'#f0a94a');
+      rect(ctx,165,y,5,3,volume===0?'#8f8b9c':'#d9d6e0');rect(ctx,166,y,3,1,'#fff3c4');
+    }
+    let frame=0,prev=0;
+    function draw(now) {
+      const dt=prev?Math.min(.05,(now-prev)/1000):0;prev=now;
+      const target=playing?PLAY:REST;
+      if(motion.matches)strangeAmount=playing?1:0;
+      else {
+        if(playing)strangeTime+=dt;
+        strangeAmount+=((playing?1:0)-strangeAmount)*Math.min(1,dt*3);
+      }
+      if(motion.matches){a=target;h=playing?2:4;omega=0;notes=[];}
+      else{
+        a+=(target-a)*Math.min(1,dt*3);
+        const moving=Math.abs(target-a)>.02;
+        h+=((moving?7:playing?2:4)-h)*Math.min(1,dt*6);
+        omega+=((playing?3.5:0)-omega)*Math.min(1,dt*(playing?1.5:3));rot+=omega*dt;
+      }
+      ctx.clearRect(0,0,W,H);ctx.drawImage(deck,0,0);drawStrangeBack();drawRecord();
+      rect(ctx,24,108,3,3,playing?'#7dff8a':loading?'#f0a94a':'#3a4a3c');
+      if(playing)rect(ctx,24,108,1,1,'#e8ffe9');
+      drawArm();drawVolume();drawStrangeFront();if(!motion.matches)drawNotes(dt);
+      // Let the motor settle, then stop rendering when paused or offscreen.
+      if(!document.hidden&&!motion.matches&&(playing||Math.abs(target-a)>.001||omega>.001||notes.length||strangeAmount>.001))frame=requestAnimationFrame(draw);
+      else{frame=0;prev=0;}
+    }
+    function redraw() { if(!frame)frame=requestAnimationFrame(draw); }
+
+    function time(value) { return Number.isFinite(value)?`${Math.floor(value/60)}:${String(Math.floor(value%60)).padStart(2,'0')}`:'--:--'; }
+    function updateProgress() {
+      const duration=audio.duration,ready=Number.isFinite(duration)&&duration>0;
+      seek.disabled=!ready;seek.max=ready?String(duration):'100';seek.value=String(audio.currentTime);
+      seek.setAttribute('aria-valuetext',`${time(audio.currentTime)} / ${time(duration)}`);
+      elapsed.textContent=time(audio.currentTime);durationLabel.textContent=ready?time(duration):'--:--';
+    }
+    function updateStatus(label) {
+      status.textContent=label;playButton.dataset.playing=String(playing);
+      playButton.setAttribute('aria-label',(!audio.paused?'暂停':'播放')+'音乐');
+      playButton.setAttribute('aria-busy',String(loading));redraw();
+    }
+    function setVolume(next) {
+      volume=Math.max(0,Math.min(1,next));if(volume>0)lastVolume=volume;
+      // GainNode also provides real volume control on mobile browsers where media.volume is fixed.
+      if(gain){gain.gain.setTargetAtTime(volume,audioContext.currentTime,.015);audio.volume=1;}
+      else audio.volume=volume;
+      const percent=Math.round(volume*100)+'%';volumeSlider.value=String(Math.round(volume*100));
+      volumeSlider.setAttribute('aria-valuetext',percent);volumeSlider.title='音量：'+percent;volumeValue.textContent=percent;
+      muteButton.setAttribute('aria-pressed',String(volume===0));muteButton.setAttribute('aria-label',volume===0?'取消静音':'静音');
+      muteButton.title=volume===0?'取消静音':'静音';soundWaves.style.display=volume===0?'none':'';
+      try{localStorage.setItem(VOLUME_KEY,String(volume));}catch{/* Storage can be disabled for local files. */}
+      redraw();
+    }
+    function prepareAudio() {
+      // Directly opening the HTML file gives sibling media an opaque origin.
+      // Native media volume avoids routing it into a silent cross-origin Web Audio source.
+      if(location.protocol==='file:')return Promise.resolve();
+      const AudioContext=window.AudioContext||window.webkitAudioContext;
+      if(!audioContext&&AudioContext){
+        const context=new AudioContext();
+        try{
+          const nextGain=context.createGain(),source=context.createMediaElementSource(audio);
+          nextGain.gain.value=volume;source.connect(nextGain);nextGain.connect(context.destination);
+          audioContext=context;gain=nextGain;audio.volume=1;
+        }catch{void context.close().catch(()=>{});}
+      }
+      if(audioContext&&audioContext.state!=='running')return audioContext.resume();
+      return Promise.resolve();
+    }
+    async function togglePlayback() {
+      if(!audio.getAttribute('src'))return;
+      const request=++playRequest;
+      if(!audio.paused||loading){audio.pause();loading=false;playing=false;updateStatus('PAUSED');return;}
+      message.textContent='';loading=true;updateStatus('LOADING…');
+      if(audio.ended)audio.currentTime=0;
+      try{
+        // Invoke play in the user gesture; don't wait for context.resume first.
+        const resumed=prepareAudio(),started=audio.play();await Promise.all([resumed,started]);
+      }catch(error){
+        if(request!==playRequest||error.name==='AbortError')return;
+        audio.pause();loading=false;playing=false;updateStatus('TRY AGAIN');
+        message.textContent=error.name==='NotAllowedError'?'浏览器未允许播放，请再点一次唱臂或播放按钮。':'歌曲暂时无法播放，请刷新页面重试。';
+      }
+    }
+    playButton.addEventListener('click',togglePlayback);
+    volumeSlider.addEventListener('input',()=>setVolume(Number(volumeSlider.value)/100));
+    volumeSlider.addEventListener('focus',redraw);volumeSlider.addEventListener('blur',redraw);
+    muteButton.addEventListener('click',()=>setVolume(volume===0?lastVolume:0));
+    seek.addEventListener('input',()=>{if(Number.isFinite(audio.duration)){audio.currentTime=Number(seek.value);updateProgress();}});
+    audio.addEventListener('playing',()=>{playing=true;loading=false;updateStatus('NOW PLAYING');});
+    audio.addEventListener('pause',()=>{playing=false;loading=false;updateStatus(audio.ended?'SIDE A · FINISHED':audio.getAttribute('src')?'PAUSED':'LOAD A RECORD');});
+    audio.addEventListener('waiting',()=>{if(!audio.paused){playing=false;loading=true;updateStatus('BUFFERING…');}});
+    audio.addEventListener('seeking',()=>{if(!audio.paused){playing=false;loading=true;updateStatus('BUFFERING…');}});
+    audio.addEventListener('ended',()=>{playing=false;loading=false;updateStatus('SIDE A · FINISHED');updateProgress();});
+    audio.addEventListener('error',()=>{
+      ++playRequest;playing=false;loading=false;audio.pause();updateStatus('UNABLE TO PLAY');
+      message.textContent='歌曲加载失败，请刷新页面重试。';seek.disabled=true;
+    });
+    for(const event of ['loadedmetadata','durationchange','timeupdate','emptied'])audio.addEventListener(event,updateProgress);
+
+    function toLow(event) { const bounds=cv.getBoundingClientRect();return {x:(event.clientX-bounds.left)/bounds.width*W,y:(event.clientY-bounds.top)/bounds.height*H}; }
+    function onArm(p) {
+      const t=tip(),ax=P.x,ay=P.y-6,bx=t.x,by=t.y-h,vx=bx-ax,vy=by-ay;
+      const u=Math.max(0,Math.min(1,((p.x-ax)*vx+(p.y-ay)*vy)/(vx*vx+vy*vy)));
+      return Math.hypot(p.x-(ax+u*vx),p.y-(ay+u*vy))<7||Math.hypot(p.x-P.x,(p.y-P.y)/K)<10;
+    }
+    cv.addEventListener('pointermove',event=>{hover=onArm(toLow(event));cv.dataset.hover=hover?'arm':'';redraw();});
+    cv.addEventListener('pointerleave',()=>{hover=false;cv.dataset.hover='';redraw();});
+    cv.addEventListener('click',event=>{if(onArm(toLow(event)))void togglePlayback();});
+    motion.addEventListener('change',redraw);
+    document.addEventListener('visibilitychange',()=>{
+      if(document.hidden){cancelAnimationFrame(frame);frame=0;prev=0;}
+      else redraw();
+    });
+    window.addEventListener('pagehide',event=>{
+      if(event.persisted)return;
+      audio.pause();audio.removeAttribute('src');audio.load();
+      if(audioContext)void audioContext.close().catch(()=>{});
+    });
+    try{const stored=localStorage.getItem(VOLUME_KEY),saved=Number(stored);if(stored!==null&&Number.isFinite(saved)&&saved>=0&&saved<=1)volume=saved;}catch{/* Use the default volume. */}
+    setVolume(volume);redraw();
+  })();
+  </script>
+</body>
+</html>

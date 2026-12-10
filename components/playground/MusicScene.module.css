@@ -1,0 +1,83 @@
+.scene { position: relative; isolation: isolate; min-height: 100svh; background: var(--site-background); color: var(--site-ink); }
+.canvas { position: fixed; inset: 0; z-index: -1; display: block; width: 100%; max-width: none; height: 100%; pointer-events: none; image-rendering: pixelated; image-rendering: crisp-edges; visibility: hidden; }
+.scene[data-music-visual] {
+  --background: 18 14 26;
+  --foreground: 235 219 178;
+  --muted: 42 24 39;
+  --muted-foreground: 184 166 178;
+  --border: 76 48 62;
+  --site-background: color-mix(in srgb, var(--music-rest-background), #120e1a var(--music-reveal));
+  --site-ink: color-mix(in srgb, var(--music-rest-ink), #ebdbb2 var(--music-reveal));
+  --site-muted: color-mix(in srgb, var(--music-rest-muted), #b8a6b2 var(--music-reveal));
+  --site-line: color-mix(in srgb, var(--music-rest-line), #4c303e var(--music-reveal));
+  --site-accent: color-mix(in srgb, var(--music-rest-accent), #d99a9e var(--music-reveal));
+  --site-accent-strong: color-mix(in srgb, var(--music-rest-accent-strong), #f0b3b8 var(--music-reveal));
+  --site-accent-tint: color-mix(in srgb, var(--music-rest-accent-tint), rgb(255 66 85 / .11) var(--music-reveal));
+  --site-yellow: color-mix(in srgb, var(--music-rest-yellow), #f5c25f var(--music-reveal));
+  --site-orange: color-mix(in srgb, var(--music-rest-orange), #ff9838 var(--music-reveal));
+  --site-hover: var(--site-orange);
+  --site-hover-tint: color-mix(in srgb, var(--music-rest-hover-tint), rgb(255 152 56 / .1) var(--music-reveal));
+}
+.scene[data-music-visual] .canvas { visibility: visible; }
+.scene:is([data-music-scene="playing"], [data-music-visual]) [data-theme-toggle] { visibility: hidden; pointer-events: none; }
+
+/* The same components acquire a second, infected surface as the scene grows in. */
+.scene[data-music-visual] main h1 {
+  text-shadow: calc(var(--music-depth) * -1px) 0 rgb(234 74 108 / calc(var(--music-depth) * .5)), calc(var(--music-depth) * 1px) 0 rgb(115 180 202 / calc(var(--music-depth) * .35)), 0 8px 24px rgb(173 43 74 / calc(var(--music-depth) * .2));
+}
+.scene[data-music-visual] [data-upside="title-reflection"] { color: #d95875; opacity: calc(var(--music-depth) * .28); filter: blur(.4px); }
+.scene[data-music-visual] [data-upside-icon] { filter: drop-shadow(0 1px 4px rgb(154 57 88 / calc(var(--music-depth) * .65))); }
+.scene[data-music-visual] [data-upside="portal"] { --portal-shadow: rgb(6 3 12 / var(--music-depth)); isolation: isolate; }
+.scene[data-music-visual] [data-upside="portal"] [data-upside-icon] {
+  filter: drop-shadow(0 0 1px var(--portal-shadow)) drop-shadow(0 2px 2px var(--portal-shadow)) drop-shadow(0 4px 7px var(--portal-shadow));
+}
+.scene[data-music-visual] [data-upside="panel"]::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; border-radius: inherit;
+  background: url("/art/upside-veins.svg") center / 100% 100% no-repeat;
+  opacity: calc(var(--music-depth) * .7);
+  mask-image: radial-gradient(ellipse farthest-corner at 0 0, #000 calc(var(--music-depth) * 100%), transparent calc(var(--music-depth) * 100% + 12%)), radial-gradient(ellipse farthest-corner at 100% 100%, #000 calc(var(--music-depth) * 100%), transparent calc(var(--music-depth) * 100% + 12%));
+}
+.scene[data-music-visual] [data-upside="portal"] > span {
+  text-shadow: 0 1px 1px var(--portal-shadow), 0 0 4px var(--portal-shadow), 0 2px 8px var(--portal-shadow), 0 4px 14px var(--portal-shadow);
+}
+.scene[data-music-visual] [data-upside="icon-reflection"] { color: #d95875; opacity: calc(var(--music-depth) * .32); filter: blur(.4px); }
+.scene[data-music-visual] [data-upside="icon-reflection"] [data-upside-icon] { filter: none; }
+.scene[data-music-visual] [data-upside="portal"]:is(:hover, :focus-visible) [data-upside="icon-reflection"] { opacity: 0; }
+.scene[data-music-visual] [data-upside="panel"] {
+  isolation: isolate;
+  background: linear-gradient(145deg, rgb(24 32 44 / calc(var(--music-depth) * .78)), rgb(37 12 28 / calc(var(--music-depth) * .9))), var(--site-background);
+  border-color: color-mix(in srgb, var(--site-line), #8b394f var(--music-reveal));
+  box-shadow: inset 0 0 24px rgb(86 28 52 / calc(var(--music-depth) * .16)), 0 14px 40px -25px rgb(0 0 0 / calc(var(--music-depth) * .7));
+}
+.scene[data-music-visual] [data-upside="panel"]:not(dialog) { position: relative; }
+.scene[data-music-visual] [data-upside="panel"]::before { animation: veinBreath 11s ease-in-out infinite; }
+.scene[data-music-visual] [data-upside="panel"]::after {
+  content: ""; position: absolute; left: 12%; right: 32%; bottom: -1px; height: 1px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, #e66b81, #713049, transparent); opacity: var(--music-depth); transform: scaleX(var(--music-depth));
+  box-shadow: 0 0 9px rgb(208 70 106 / .35);
+}
+.scene[data-music-visual] [data-upside="panel"] :is(h2, h3) { text-shadow: 0 1px 8px rgb(173 43 74 / calc(var(--music-depth) * .28)); }
+.scene[data-music-visual] [data-upside="panel"]:is(:hover, :focus-within) { border-color: var(--site-hover); }
+.scene[data-music-visual] [data-upside="entry"] { position: relative; }
+.scene[data-music-visual] [data-upside="entry"]::before {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -3px; height: 1px; pointer-events: none;
+  background: linear-gradient(90deg, #7c3048, #4f2337 20%, transparent 75%); opacity: var(--music-depth); transform: scaleX(var(--music-depth)); transform-origin: left;
+}
+.scene[data-music-visual] [data-upside="entry"]:is(:hover, :focus-within) { text-shadow: 0 0 12px rgb(209 66 97 / .18); }
+.scene[data-music-visual] [data-upside="filters"] :is(button, a) { text-shadow: 1px 1px rgb(103 36 57 / calc(var(--music-depth) * .5)); }
+.scene[data-music-visual] [data-upside="control"] {
+  background: color-mix(in srgb, var(--site-ink), #291526 var(--music-reveal));
+  color: color-mix(in srgb, var(--site-background), #ecc2b7 var(--music-reveal));
+  box-shadow: inset 0 0 0 1px rgb(160 70 95 / calc(var(--music-depth) * .6)), 0 0 18px rgb(109 30 58 / calc(var(--music-depth) * .18));
+}
+.scene[data-music-visual] [data-upside="control"]:hover { background: var(--site-hover); color: var(--site-background); }
+.scene[data-music-visual] [data-upside="radar"] [data-upside-area] { fill: color-mix(in srgb, color-mix(in srgb, var(--radar-accent) 11%, transparent), rgb(188 54 86 / .18) var(--music-reveal)); stroke: color-mix(in srgb, var(--radar-accent), #d36a83 var(--music-reveal)); }
+.scene[data-music-visual] [data-upside="radar"] [data-upside-trace] { stroke: color-mix(in srgb, var(--radar-accent), #8ab6c7 var(--music-reveal)); }
+.scene[data-music-visual] [data-upside="radar"] [data-upside-point] { fill: color-mix(in srgb, var(--radar-accent), #f0c9b7 var(--music-reveal)); filter: drop-shadow(0 0 4px rgb(220 91 122 / var(--music-depth))); }
+.scene[data-music-visual] [data-upside="radar"] [data-color]:hover [data-upside-point] { fill: var(--site-hover); }
+.scene[data-music-visual] [data-upside-sweep] { opacity: calc(var(--music-depth) * .16); transform-origin: 280px 210px; animation: radarSweep 24s linear infinite; }
+@keyframes veinBreath { 0%, 100% { opacity: calc(var(--music-depth) * .65); } 50% { opacity: calc(var(--music-depth) * .9); } }
+@keyframes radarSweep { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .scene[data-music-visual] [data-upside="panel"]::before, .scene[data-music-visual] [data-upside-sweep] { animation: none; }
+}

@@ -1,0 +1,28 @@
+.page { max-width: 776px; min-height: 100svh; margin: auto; padding: 114px 24px 0; color: var(--site-ink); }
+.intro { display: flex; align-items: center; gap: 22px; min-height: 76px; margin-bottom: 36px; }
+.headingIcon { width: 66px; height: 66px; flex-shrink: 0; color: var(--site-orange); transform: rotate(-8deg); }
+.intro h1 { color: var(--site-orange); font: 400 30px/1.2 var(--font-hand); }
+.intro p { margin-top: 6px; font: 400 16px/1.8 var(--font-hand); }
+.toy { border-top: 1px solid var(--site-line); padding: 30px 0 36px; scroll-margin-top: 100px; }
+.toyHeading { display: flex; align-items: baseline; gap: 18px; }
+.number { color: var(--site-muted); font: 400 14px/1.5 var(--font-hand); transform: rotate(-5deg); }
+.toyHeading h2 { font: 400 24px/1.5 var(--font-hand); }
+.toyHeading p { margin-top: 4px; color: var(--site-muted); font: 400 16px/1.8 var(--font-hand); }
+.toyStage { --turntable-width: 440px; --turntable-caption-size: 16px; --turntable-artist-size: 14px; margin: 25px auto 0; }
+.hint { margin-top: 12px; text-align: center; color: var(--site-muted); font: 400 14px/1.8 var(--font-hand); }
+.footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; margin-top: 40px; padding: 24px 0 36px; color: var(--site-muted); font: 400 14px/1.6 var(--font-hand); }
+.page a:hover { color: var(--site-hover); }
+.page a:focus-visible { outline: 1.5px dashed var(--site-hover); outline-offset: 5px; }
+@media (max-width: 600px) {
+  .page { padding: 110px 23px 0; }
+  .intro { gap: 17px; margin-bottom: 28px; }
+  .headingIcon { width: 55px; height: 55px; }
+  .intro h1 { font-size: 28px; }
+  .intro p { font-size: 15px; }
+  .toyHeading { gap: 14px; }
+  .toyHeading h2 { font-size: 23px; }
+  .toyHeading p { font-size: 15px; }
+  .toyStage { --turntable-caption-size: 14px; --turntable-artist-size: 12px; margin-top: 22px; }
+  .hint { font-size: 13px; }
+  .footer { flex-direction: column; align-items: center; gap: 12px; padding-bottom: 86px; }
+}

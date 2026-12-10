@@ -1,0 +1,30 @@
+.page { max-width: 960px; margin: auto; padding: 120px 24px 32px; color: var(--site-ink); }
+.intro { display: flex; align-items: center; gap: 22px; margin-bottom: 45px; }
+.intro > svg { width: 65px; height: 65px; color: var(--site-accent); transform: rotate(-9deg); }
+.intro h1 { color: var(--site-accent); font: 600 30px/1.2 var(--font-hand); }
+.intro p { font-size: 16px; margin-top: 6px; }
+.profile { display: flex; align-items: center; gap: 20px; padding-top: 30px; border-top: 1px solid var(--site-line); }
+.avatar { width: 76px; height: 76px; flex-shrink: 0; border-radius: 50%; object-fit: cover; }
+.profile h2 { font: 600 24px/1.5 var(--font-hand); }
+.profile p { color: var(--site-muted); font-size: 14px; margin-top: 5px; overflow-wrap: anywhere; }
+.profile a { border-bottom: 1px dotted var(--site-muted); }
+.bio { margin-top: 28px; font-size: 16px; line-height: 2; }
+.tags { display: flex; flex-wrap: wrap; gap: 12px 24px; margin-top: 20px; font: 400 16px/1.8 var(--font-hand); color: var(--site-accent); }
+.expertise { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr); gap: 60px; margin-top: 46px; align-items: start; }
+.section { min-width: 0; }
+.section > h2 { color: var(--site-ink); font: 400 24px/1.5 var(--font-hand); }
+.sectionNote { margin-top: 6px; color: var(--site-muted); font: 400 16px/1.8 var(--font-hand); }
+.skillGroups { display: grid; gap: 34px; margin-top: 32px; }
+.techGroup { display: grid; grid-template-columns: 46px minmax(0, 1fr); align-items: start; gap: 18px; }
+.stackIcon { width: 46px; height: 46px; color: var(--site-ink); transform: rotate(-3deg); transition: color 160ms, transform 180ms; }
+.techGroup h3 { font: 400 20px/1.5 var(--font-hand); transition: color 160ms; }
+.techGroup:hover .stackIcon { color: var(--site-hover); transform: rotate(-8deg) translateY(-2px); }
+.techGroup:hover h3 { color: var(--site-hover); }
+.skills { display: flex; flex-wrap: wrap; gap: 5px 14px; margin-top: 9px; list-style: none; padding: 0; }
+.skills li { color: var(--site-muted); font: 400 16px/1.6 var(--font-hand); }
+.footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; margin-top: 64px; padding: 24px 0 12px; color: var(--site-muted); font: 400 14px/1.6 var(--font-hand); }
+.page a:hover { color: var(--site-hover); }
+.page a:focus-visible { outline: 1.5px dashed var(--site-hover); outline-offset: 4px; }
+@media (max-width: 600px) { .page { padding-top: 110px; padding-bottom: 85px; } .intro { gap: 17px; margin-bottom: 32px; } .intro > svg { width: 55px; height: 55px; } .intro h1 { font-size: 28px; } .intro p { font-size: 14px; } .profile { gap: 15px; } .avatar { width: 60px; height: 60px; } .profile h2 { font-size: 21px; } .profile p { font-size: 12px; } .footer { flex-direction: column; align-items: center; gap: 12px; } }
+@media (max-width: 800px) { .expertise { grid-template-columns: 1fr; gap: 38px; margin-top: 38px; } }
+@media (prefers-reduced-motion: reduce) { .stackIcon, .techGroup h3 { transition: none; } .techGroup:hover .stackIcon { transform: none; } }

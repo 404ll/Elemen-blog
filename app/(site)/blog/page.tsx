@@ -1,5 +1,11 @@
+import type { Metadata } from "next";
 import { allBlogPosts } from "@/server/cms/posts";
 import BlogClient from "./BlogClient";
+
+export const metadata: Metadata = {
+  title: "文章",
+  description: "elemen 的技术文章与工程笔记。",
+};
 
 // 发布快照更新后立即读取新版本。
 export const dynamic = "force-dynamic";

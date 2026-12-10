@@ -5,11 +5,6 @@ export const dynamic = "force-dynamic";
 import { notFound } from "next/navigation";
 
 
-// 辅助函数：按分类获取文章
-async function getPostsByCategory(category: string) {
-  return (await allBlogPosts()).filter((post) => post.category === category);
-}
-
 export default async function BlogCategoryPage({
   params,
 }: {
@@ -22,7 +17,8 @@ export default async function BlogCategoryPage({
     return notFound();
   }
 
-  const posts = await getPostsByCategory(categoryKey);
+  const allPosts = await allBlogPosts();
+  const posts = allPosts.filter((post) => post.category === categoryKey);
 
-  return <ArticleCategory name={meta.name} posts={posts} />;
+  return <ArticleCategory name={meta.name} posts={posts} allPosts={allPosts} />;
 }

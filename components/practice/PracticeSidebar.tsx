@@ -37,8 +37,8 @@ function PracticeDirectory({ collection, pathname, groups, count }: {
   return (
     <aside className="practice-sidebar">
       <div className="practice-sidebar-heading">
-        <div className="practice-identity"><BookOpen size={19} aria-hidden="true" /><h1>代码练习</h1></div>
-        <p>日常总结与面试准备</p>
+        <div className="practice-identity"><BookOpen size={19} aria-hidden="true" /><h1>代码片段</h1></div>
+        <p>手写练习与工作中的代码记录</p>
       </div>
       <nav className="practice-collections" aria-label="练习集合">
         {Object.values(PRACTICE_COLLECTIONS).map(item => (
