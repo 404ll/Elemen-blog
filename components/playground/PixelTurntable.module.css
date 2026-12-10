@@ -1,4 +1,5 @@
 .player { width: min(var(--turntable-width, 272px), 100%); margin: 0 auto; color: var(--site-ink); }
+.player button { touch-action: manipulation; }
 .stage { position: relative; width: 100%; aspect-ratio: 17/11; margin: auto; }
 .artwork { display: block; position: relative; width: 100%; height: 100%; border-radius: 9px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .artwork canvas { position: absolute; top: -10.23%; left: 0; display: block; width: 100%; height: auto; aspect-ratio: 4/3; image-rendering: pixelated; image-rendering: crisp-edges; pointer-events: none; }
@@ -10,8 +11,10 @@
 .artist { font-size: var(--turntable-artist-size, 12px); }
 .mute { display: grid; place-items: center; width: 30px; height: 30px; transition: color 160ms; }
 .mute svg { width: 13px; height: 13px; }
-.track:hover, .mute:hover { color: var(--site-hover); }
-.track:hover > span { text-decoration: underline; text-underline-offset: 4px; }
+@media (hover: hover) and (pointer: fine) {
+  .track:hover, .mute:hover { color: var(--site-hover); }
+  .track:hover > span { text-decoration: underline; text-underline-offset: 4px; }
+}
 .player :is(button, input):focus-visible { outline: 1.5px dashed var(--site-hover); outline-offset: 4px; }
 .message { margin-top: 7px; text-align: center; color: var(--site-muted); font-size: 12px; }
 @media (max-width: 540px) {
