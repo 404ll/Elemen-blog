@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useEffectEvent, useRef } from "react";
 import { useTheme } from "next-themes";
 import { TURNTABLE_RECORD } from "@/config/turntable";
 import { useMusic, type PlaybackStatus } from "@/provider/MusicProvider";
@@ -19,14 +19,15 @@ const STATUS_LABELS: Record<PlaybackStatus, string> = {
 export default function PixelTurntable() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const rendererRef = useRef<ReturnType<typeof createTurntableRenderer> | null>(null);
-  const { status, volume, togglePlayback, toggleMute, changeVolume } = useMusic();
+  const { status, volume, togglePlayback, toggleMute, changeVolume, getPlaybackTime } = useMusic();
   const { resolvedTheme } = useTheme();
   const playing = status === "playing";
   const loading = status === "loading";
+  const createRenderer = useEffectEvent((canvas: HTMLCanvasElement) => createTurntableRenderer(canvas, { playing, loading, volume, playbackTime: getPlaybackTime() }));
 
   useEffect(() => {
     if (!canvasRef.current) return;
-    const renderer = createTurntableRenderer(canvasRef.current);
+    const renderer = createRenderer(canvasRef.current);
     rendererRef.current = renderer;
     return () => {
       renderer.dispose();

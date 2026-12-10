@@ -2,9 +2,10 @@
  * Pixel artwork from demos/pixel-turntable, kept on its native 192 × 144 grid.
  * React owns playback; this renderer only draws the current player state.
  * @param {HTMLCanvasElement} canvas
+ * @param {Partial<{playing: boolean, loading: boolean, volume: number, playbackTime: number}>} [initial]
  * @returns {{ update: (next: Partial<{playing: boolean, loading: boolean, volume: number, hover: boolean, volumeActive: boolean, accent: string}>) => void, dispose: () => void }}
  */
-export function createTurntableRenderer(canvas) {
+export function createTurntableRenderer(canvas, initial = {}) {
   const W = 192, H = 144, K = 0.56;
   const ctx = canvas.getContext('2d');
   if (!ctx) return { update() {}, dispose() {} };
@@ -12,10 +13,12 @@ export function createTurntableRenderer(canvas) {
       label:'#f0a94a',labelD:'#b8702a',hole:'#0c0b10',arm:'#d9d6e0',armD:'#8f8b9c',armH:'#fff3c4' };
     const P = { x:152,y:40 }, L = 52, REST = 1.74, PLAY = 2.36, CX = 84, CY = 64, R = 46;
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
-    let playing = false, loading = false, a = REST, h = 4, rot = 0, omega = 0, hover = false, notes = [], noteT = 0;
-    let volume = .56, volumeActive = false, accent = '#b57035';
+    let playing = initial.playing ?? false, loading = initial.loading ?? false;
+    const elapsed = Math.max(0, initial.playbackTime ?? 0);
+    let a = playing ? PLAY : REST, h = playing ? 2 : 4, rot = elapsed * 3.5, omega = playing ? 3.5 : 0, hover = false, notes = [], noteT = 0;
+    let volume = initial.volume ?? .56, volumeActive = false, accent = '#b57035';
     let visible = true;
-    let labelAmount = 0, monsterTime = 0;
+    let labelAmount = playing ? 1 : 0, monsterTime = elapsed;
     const NOTE = ['..##.','..#.#','..#..','..#..','###..','###..'];
     ctx.imageSmoothingEnabled = false;
 
@@ -188,7 +191,7 @@ export function createTurntableRenderer(canvas) {
     observer.observe(canvas);
     motion.addEventListener('change', redraw);
     document.addEventListener('visibilitychange', onVisibilityChange);
-    // Paint the idle deck immediately, including before the first animation frame.
+    // A mounted deck starts in the shared player's current pose, without replaying the needle drop.
     draw(0);
     return {
       update(next) {
