@@ -71,6 +71,7 @@ export default function OnlineMusic({ ref, enabled, volume, onStatusChange, getI
   const requestRef = useRef(0);
   const lifetimeRef = useRef(0);
   const wantsPlaybackRef = useRef(false);
+  const startingRef = useRef(false);
   const errorRef = useRef(false);
   const playTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const cancelReadyRef = useRef<(() => void) | null>(null);
@@ -99,12 +100,16 @@ export default function OnlineMusic({ ref, enabled, volume, onStatusChange, getI
       eventsRef.current = [events.READY, events.PLAY, events.PAUSE, events.PLAY_PROGRESS, events.SEEK, events.FINISH, events.ERROR];
       widget.bind(events.PLAY, () => {
         if (!wantsPlaybackRef.current) { widget.pause(); return; }
+        startingRef.current = false;
         errorRef.current = false;
         clearPlayTimeout();
         if (restoreTargetRef.current !== null) widget.seekTo(restoreTargetRef.current * 1000);
         onStatusChange("playing");
       });
       widget.bind(events.PAUSE, (event) => {
+        // A freshly prepared widget can report its initial paused state after a tap.
+        // Only an explicit pause should cancel a play request still being started.
+        if (startingRef.current && wantsPlaybackRef.current) return;
         wantsPlaybackRef.current = false;
         clearPlayTimeout();
         if (restoredRef.current) {
@@ -161,6 +166,7 @@ export default function OnlineMusic({ ref, enabled, volume, onStatusChange, getI
           clearPlayTimeout();
           const requested = wantsPlaybackRef.current;
           wantsPlaybackRef.current = false;
+          startingRef.current = false;
           errorRef.current = true;
           readyRef.current = null;
           for (const event of eventsRef.current) widget.unbind(event);
@@ -178,6 +184,8 @@ export default function OnlineMusic({ ref, enabled, volume, onStatusChange, getI
     void task.catch(() => {
       if (readyRef.current !== task) return;
       readyRef.current = null;
+      startingRef.current = false;
+      wantsPlaybackRef.current = false;
       cancelReadyRef.current?.();
       cancelReadyRef.current = null;
       for (const event of eventsRef.current) widgetRef.current?.unbind(event);
@@ -194,7 +202,9 @@ export default function OnlineMusic({ ref, enabled, volume, onStatusChange, getI
       const request = ++requestRef.current;
       errorRef.current = false;
       wantsPlaybackRef.current = true;
-      const widget = await prepare();
+      startingRef.current = true;
+      // Keep the ready player's play command in the user's click call stack.
+      const widget = restoredRef.current && widgetRef.current ? widgetRef.current : await prepare();
       if (request !== requestRef.current) return;
       widget.setVolume(Math.round(volumeRef.current * 100));
       // The mounted widget keeps its position. Only a fresh session needs a seek,
@@ -202,6 +212,7 @@ export default function OnlineMusic({ ref, enabled, volume, onStatusChange, getI
       clearPlayTimeout();
       playTimeoutRef.current = setTimeout(() => {
         wantsPlaybackRef.current = false;
+        startingRef.current = false;
         errorRef.current = true;
         widget.pause();
         onStatusChange("error");
@@ -211,6 +222,7 @@ export default function OnlineMusic({ ref, enabled, volume, onStatusChange, getI
     pause() {
       ++requestRef.current;
       wantsPlaybackRef.current = false;
+      startingRef.current = false;
       clearPlayTimeout();
       if (restoredRef.current) onProgress(positionRef.current, true);
       widgetRef.current?.pause();
@@ -231,6 +243,7 @@ export default function OnlineMusic({ ref, enabled, volume, onStatusChange, getI
     ++lifetimeRef.current;
     ++requestRef.current;
     wantsPlaybackRef.current = false;
+    startingRef.current = false;
     clearPlayTimeout();
     cancelReadyRef.current?.();
     cancelReadyRef.current = null;

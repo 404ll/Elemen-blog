@@ -5,6 +5,7 @@ import { MusicProvider } from "@/provider/MusicProvider";
 import BackgroundMusicControl from "@/components/playground/BackgroundMusicControl";
 import MusicScene from "@/components/playground/MusicScene";
 import Navbar from "@/components/layout/Navbar";
+import PageTransition from "@/components/layout/PageTransition";
 import ObservabilityClient from "@/components/ui/ObservabilityClient";
 import localFont from "next/font/local";
 
@@ -55,7 +56,7 @@ export default function RootLayout({
           <MusicProvider>
             <MusicScene>
               <Navbar />
-              {children}
+              <PageTransition>{children}</PageTransition>
               <BackgroundMusicControl />
             </MusicScene>
           </MusicProvider>
