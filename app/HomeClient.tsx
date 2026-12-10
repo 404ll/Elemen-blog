@@ -1,92 +1,31 @@
-"use client";
-
-import { useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Search } from "lucide-react";
-import { CATEGORIES } from "@/constant";
-import type { Post } from "@/types";
+import { PROFILE } from "@/config/profile";
+import DoodleIcon from "@/components/ui/DoodleIcon";
+import { HOME_LINKS } from "@/components/home/links";
 import styles from "./HomeClient.module.css";
 
-const PAGE_SIZE = 12;
-const dateFormatter = new Intl.DateTimeFormat("zh-CN", {
-  year: "numeric", month: "2-digit", day: "2-digit", timeZone: "Asia/Shanghai",
-});
-
-export default function HomeClient({ posts }: { posts: Post[] }) {
-  const [category, setCategory] = useState("all");
-  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
-  const topics = Object.entries(CATEGORIES).filter(([key]) => posts.some((post) => post.category === key));
-  const filteredPosts = category === "all" ? posts : posts.filter((post) => post.category === category);
-
+export default function HomeClient() {
+  const title = <>elemen&apos;s <em>utopia</em>.</>;
   return (
     <main id="main-content" className={styles.page}>
-      <div className={styles.container}>
-        <header className={styles.intro}>
-          <h1>文章</h1>
-          <form action="/blog" method="get" role="search" className={styles.search}>
-            <Search size={18} aria-hidden="true" />
-            <label htmlFor="home-search" className="sr-only">搜索笔记</label>
-            <input id="home-search" name="q" type="search" placeholder="找一篇笔记…" autoComplete="off" />
-          </form>
-        </header>
-
-        <section aria-label="文章笔记">
-          <div className={styles.toolbar}>
-            <div className={styles.filters} role="group" aria-label="按主题筛选">
-              {[["all", "全部"], ...topics.map(([key, value]) => [key, value.name])].map(([key, label]) => (
-                <button key={key} type="button" aria-pressed={category === key} onClick={() => { setCategory(key); setVisibleCount(PAGE_SIZE); }}>
-                  {label}
-                </button>
-              ))}
-            </div>
-            <span className={styles.count} aria-live="polite">{filteredPosts.length} 篇笔记 · 最新发布</span>
-          </div>
-
-          <ol className={styles.grid}>
-            {filteredPosts.slice(0, visibleCount).map((post) => {
-              const label = CATEGORIES[post.category as keyof typeof CATEGORIES]?.name ?? post.category ?? "Note";
-              return (
-                <li key={post.slug}>
-                  <article className={styles.card} data-category={post.category}>
-                    <Link href={`/blog/${post.slug}`} className={styles.cardLink}>
-                      {post.cover && (
-                        <div className={styles.imageCover}>
-                          {/* Source images are served directly by their CDN. */}
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={post.cover}
-                            alt=""
-                            loading="lazy"
-                            decoding="async"
-                            referrerPolicy="no-referrer"
-                          />
-                        </div>
-                      )}
-                      <div className={styles.cardBody}>
-                        <span className={styles.category}>{label}</span>
-                        <h2 className={styles.title}>{post.title}</h2>
-                        {(post.subtitle || post.excerpt) && <p className={styles.excerpt}>{post.subtitle || post.excerpt}</p>}
-                        <div className={styles.meta}>
-                          <span className={styles.author}>{post.author || "Elemen"}</span>
-                          <time dateTime={post.date}>{dateFormatter.format(new Date(post.date)).replaceAll("/", ".")}</time>
-                        </div>
-                      </div>
-                    </Link>
-                  </article>
-                </li>
-              );
-            })}
-          </ol>
-          {filteredPosts.length === 0 && <p className={styles.empty}>还没有笔记，过些时候再来看看。</p>}
-          <div className={styles.more}>
-            {visibleCount < filteredPosts.length ? (
-              <button type="button" onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}>再看一些笔记 <span aria-hidden="true">↓</span></button>
-            ) : <span>笔记会继续生长。</span>}
-            <Link href="/blog">进入知识库 <ArrowUpRight size={14} aria-hidden="true" /></Link>
-          </div>
-        </section>
-
-      </div>
+      <section className={styles.center} aria-labelledby="home-title">
+        <h1 id="home-title" data-upside="headline" lang="en" aria-label="elemen 的乌托邦">{title}<span className={styles.titleReflection} data-upside="title-reflection" aria-hidden="true"><span>{title}</span></span></h1>
+        <nav className={styles.directory} aria-label="探索我的小站">
+          {HOME_LINKS.map((item) => (
+            <Link key={item.href} href={item.href} className={styles.item} data-upside="portal" data-color={item.color} aria-label={`${item.label} · ${item.title}`}>
+              <DoodleIcon name={item.icon} />
+              <span lang="en">{item.label}</span>
+              <span className={styles.hint} aria-hidden="true">{item.title}</span>
+              <span className={styles.reflection} data-upside="icon-reflection" aria-hidden="true"><DoodleIcon name={item.icon} /></span>
+            </Link>
+          ))}
+        </nav>
+      </section>
+      <footer className={styles.footer} aria-label="社交链接" lang="en">
+        <a href="https://github.com/404ll" target="_blank" rel="noreferrer">github</a>
+        <a href={`mailto:${PROFILE.email}`}>email</a>
+        <a href="https://github.com/404ll/Elemen-blog" target="_blank" rel="noreferrer">source</a>
+      </footer>
     </main>
   );
 }

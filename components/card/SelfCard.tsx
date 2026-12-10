@@ -28,7 +28,7 @@ export default function SelfCard({ postCount = 0, categoryCount = 0 }: SelfCardP
           <span className="font-mono">{categoryCount} topics</span>
           <Link
             href="/about"
-            className="ml-0 inline-flex items-center rounded-full border border-black/20 px-3 py-1.5 text-sm font-semibold text-black transition-colors hover:bg-black hover:text-white dark:border-white/25 dark:text-white dark:hover:bg-white dark:hover:text-black md:ml-2"
+            className="ml-0 inline-flex items-center rounded-full border border-black/20 px-3 py-1.5 text-sm font-semibold text-black transition-colors hover:bg-[var(--site-hover)] hover:text-[var(--site-background)] dark:border-white/25 dark:text-white md:ml-2"
           >
             About
           </Link>

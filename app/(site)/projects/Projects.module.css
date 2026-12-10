@@ -1,0 +1,13 @@
+.page { max-width: 776px; min-height: 100svh; margin: auto; padding: 114px 24px 0; color: var(--site-ink); }
+.intro { display: flex; align-items: center; gap: 22px; min-height: 76px; margin-bottom: 36px; }
+.headingIcon { width: 66px; height: 66px; flex-shrink: 0; color: var(--site-accent); transform: rotate(-8deg); }
+.intro h1 { color: var(--site-accent); font: 600 30px/1.2 var(--font-hand); }
+.intro p { margin-top: 6px; font-size: 16px; line-height: 1.8; }
+.empty { display: grid; justify-items: center; align-content: center; min-height: 300px; border-top: 1px solid var(--site-line); padding: 48px 12px; text-align: center; }
+.empty h2 { font: 400 26px/1.7 var(--font-heading); }
+.empty p { margin-top: 12px; color: var(--site-muted); font-size: 15px; line-height: 1.9; }
+.empty a { display: inline-flex; align-items: center; min-height: 44px; margin-top: 20px; color: var(--site-accent); font: 400 16px/1.5 var(--font-hand); text-decoration: underline; text-underline-offset: 5px; }
+.footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px; margin-top: 64px; padding: 24px 0 36px; color: var(--site-muted); font: 400 14px/1.6 var(--font-hand); }
+.page a:hover { color: var(--site-hover); }
+.page a:focus-visible { outline: 1.5px dashed var(--site-hover); outline-offset: 5px; }
+@media (max-width: 600px) { .page { padding: 110px 23px 0; } .intro { gap: 17px; margin-bottom: 28px; } .headingIcon { width: 55px; height: 55px; } .intro h1 { font-size: 28px; } .intro p { font-size: 14px; } .empty { min-height: 280px; } .empty h2 { font-size: 24px; } .empty p { font-size: 14px; } .footer { flex-direction: column; align-items: center; gap: 12px; margin-top: 42px; padding-bottom: 86px; } }

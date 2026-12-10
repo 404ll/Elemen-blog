@@ -2,6 +2,7 @@
    Tailwind CSS v4
    ========================================================= */
 @import "tailwindcss";
+@import "./fonts/chinese-title.css";
 
 /* 使用 class 控制暗色模式 */
 @custom-variant dark (&:where(.dark &));
@@ -17,10 +18,10 @@
     "Noto Sans Mono CJK SC", "Microsoft YaHei Mono", "PingFang SC", monospace;
 
   /* Colors - Light */
-  --background: 242 241 237;
-  --foreground: 25 25 22;
+  --background: 255 250 237;
+  --foreground: 60 56 54;
 
-  --primary: 240 90 40;
+  --primary: 58 122 144;
   --primary-foreground: 255 255 255;
 
   --secondary: 244 244 245;
@@ -29,28 +30,28 @@
   --muted: 244 244 245;
   --muted-foreground: 113 113 122;
 
-  --border: 229 229 230;
-  --ring: 240 90 40;
+  --border: 216 210 194;
+  --ring: 58 122 144;
 
   --radius: 0.5rem;
 
-  --gradient-bg: #f2f1ed;
+  --gradient-bg: #fffaed;
 }
 
 .dark {
-  --background: 15 23 42;
-  --foreground: 244 244 245;
+  --background: 29 32 33;
+  --foreground: 235 219 178;
 
-  --primary: 96 165 250;
+  --primary: 133 184 192;
   --secondary: 39 39 42;
 
   --muted: 39 39 42;
   --muted-foreground: 161 161 170;
 
-  --border: 39 39 42;
-  --ring: 96 165 250;
+  --border: 70 69 63;
+  --ring: 133 184 192;
 
-  --gradient-bg: #121210;
+  --gradient-bg: #1d2021;
 }
 
 /* =========================================================
@@ -65,6 +66,8 @@ html {
 @layer base {
   body {
     min-height: 100vh;
+    --font-hand: var(--font-sour-gummy), var(--font-body);
+    --font-heading: var(--font-sour-gummy), "LXGW WenKai", var(--font-body);
     --font-display: var(--font-bitcount), var(--font-code-fallback);
     --font-code: var(--font-jetbrains-mono), var(--font-code-fallback);
     font-family: var(--font-body);
@@ -253,7 +256,7 @@ figure[data-rehype-pretty-code-figure] pre::-webkit-scrollbar-thumb {
 }
 
 figure[data-rehype-pretty-code-figure] pre::-webkit-scrollbar-thumb:hover {
-  background: rgb(107 114 128);
+  background: var(--site-hover);
 }
 
 /* code grid */
@@ -293,12 +296,12 @@ code[data-line-numbers] > [data-line]::before {
 /* 高亮行 */
 [data-line].highlighted {
   background: rgb(255 255 255 / 0.05);
-  border-left-color: rgb(96 165 250);   /* blue-400 */
+  border-left-color: rgb(163 163 163);   /* blue-400 */
 }
 
 /* 高亮字符 */
 .highlighted-chars {
-  background: rgb(96 165 250 / 0.2);
+  background: rgb(163 163 163 / 0.2);
   border-radius: 0.2rem;
   padding-inline: 0.15rem;
 }
@@ -325,8 +328,8 @@ figure[data-rehype-pretty-code-figure]:hover .code-copy-btn {
   opacity: 1;
 }
 .code-copy-btn:hover {
-  color: #fff;
-  background: rgb(255 255 255 / 0.1);
+  color: var(--site-hover);
+  background: var(--site-hover-tint);
 }
 .code-copy-btn.copied {
   color: #4ade80;
@@ -356,5 +359,80 @@ figure[data-rehype-pretty-code-figure]:hover .code-copy-btn {
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgb(var(--muted-foreground) / 0.6);
+  background: var(--site-hover);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* Paper and ink shared by the homepage and public reading surfaces. */
+:root {
+  /* abhi.now 色卡；全站 hover 统一使用 now 的日夜橙色。 */
+  --site-green: #467a56;
+  --site-blue: #3a7a90;
+  --site-olive: #6b7d2e;
+  --site-aqua: #6ab0b5;
+  --site-red: #b84848;
+  --site-yellow: #b08825;
+  --site-purple: #8c5473;
+  --site-orange: #b57035;
+  --site-hover: var(--site-orange);
+  --site-hover-tint: color-mix(in srgb, var(--site-hover) 10%, transparent);
+  --site-background: #fffaed;
+  --site-ink: #3c3836;
+  --site-muted: #7b7567;
+  --site-line: #d8d2c2;
+  --site-accent: #3a7a90;
+  --site-accent-strong: #2d6577;
+  --site-accent-tint: rgb(58 122 144 / .08);
+  --glass-fill: rgb(255 255 255 / .55);
+  --glass-edge: rgb(0 0 0 / .09);
+}
+.dark {
+  --site-green: #7aef90;
+  --site-blue: #6dd4f0;
+  --site-olive: #a8c44a;
+  --site-aqua: #5dc4ac;
+  --site-red: #ff6b6b;
+  --site-yellow: #ffb830;
+  --site-purple: #df84b5;
+  --site-orange: #ff9838;
+  --site-background: #1d2021;
+  --site-ink: #ebdbb2;
+  --site-muted: #b1a88f;
+  --site-line: #46453f;
+  --site-accent: #85b8c0;
+  --site-accent-strong: #a2c9ce;
+  --site-accent-tint: rgb(133 184 192 / .1);
+  --glass-fill: rgb(255 255 255 / .055);
+  --glass-edge: rgb(255 255 255 / .13);
+}
+.glass-control {
+  border: 1px solid var(--glass-edge);
+  border-radius: 13px;
+  background: linear-gradient(150deg, rgb(255 255 255 / .13), transparent 60%), var(--glass-fill);
+  backdrop-filter: blur(16px) saturate(0);
+  -webkit-backdrop-filter: blur(16px) saturate(0);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .3), 0 3px 12px rgb(0 0 0 / .035);
+  transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, transform 150ms ease-out;
+  touch-action: manipulation;
+}
+.glass-control:hover { color: var(--site-hover); border-color: var(--site-hover); box-shadow: inset 0 1px 0 rgb(255 255 255 / .45), 0 4px 14px rgb(0 0 0 / .065); }
+.dark .glass-control { box-shadow: inset 0 1px 0 rgb(255 255 255 / .1), 0 3px 12px rgb(0 0 0 / .16); }
+html[data-magicui-theme-vt="active"]::view-transition-old(root),
+html[data-magicui-theme-vt="active"]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+html[data-magicui-theme-vt="active"]::view-transition-group(root) { animation-duration: var(--magicui-theme-toggle-vt-duration, 400ms); }
+html[data-magicui-theme-vt="active"]::view-transition-old(root) { z-index: 1; }
+html[data-magicui-theme-vt="active"]::view-transition-new(root) { z-index: 2; clip-path: var(--magicui-theme-vt-clip-from); }
+@media (prefers-reduced-motion: reduce) { .glass-control { transition: none; } }
+
+@media (hover: hover) {
+  :is(a, button).glass-control:hover { transform: translateY(-1px); }
+}
+:is(a, button).glass-control:active { transform: translateY(1px) scale(.97); box-shadow: inset 0 1px 3px rgb(0 0 0 / .08); }
+@media (prefers-reduced-motion: reduce) {
+  :is(a, button).glass-control:hover, :is(a, button).glass-control:active { transform: none; }
 }

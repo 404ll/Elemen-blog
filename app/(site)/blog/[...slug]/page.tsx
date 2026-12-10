@@ -9,6 +9,7 @@ import { mdxComponents } from "@/components/ui/MdxContent";
 import ReadingEnhancements from "@/components/ui/ReadingEnhancements";
 import CodeCopyButton from "@/components/ui/CodeCopyButton";
 import { extractHeadingsFromMdx } from "@/lib/headings";
+import BrandIcon, { articleBrand } from "@/components/ui/BrandIcon";
 import ArticleCategory from "@/components/card/ArticleCategory";
 import { CATEGORIES } from "@/constant";
 import "./reading.css";
@@ -28,10 +29,6 @@ async function resolveSlug(paramsPromise: BlogPageProps["params"]) {
 function getCategoryMeta(slug: string | null) {
   if (!slug || slug.includes("/")) return null;
   return CATEGORIES[slug as keyof typeof CATEGORIES] ?? null;
-}
-
-async function getPostsByCategory(category: string) {
-  return (await allBlogPosts()).filter((post) => post.category === category);
 }
 
 function formatDate(dateString?: string) {
@@ -89,9 +86,10 @@ export default async function BlogPostPage({ params }: BlogPageProps) {
 
   const categoryMeta = getCategoryMeta(slug);
   if (categoryMeta) {
-    const posts = await getPostsByCategory(slug);
+    const allPosts = await allBlogPosts();
+    const posts = allPosts.filter((post) => post.category === slug);
 
-    return <ArticleCategory name={categoryMeta.name} posts={posts} />;
+    return <ArticleCategory name={categoryMeta.name} posts={posts} allPosts={allPosts} />;
   }
 
   const post = await blogPost(slug);
@@ -106,6 +104,7 @@ export default async function BlogPostPage({ params }: BlogPageProps) {
   );
 
   const displayDate = formatDate(frontmatter.date);
+  const brand = articleBrand(frontmatter.title);
   const tags = normalizeTags(frontmatter.tags);
   const headings = extractHeadingsFromMdx(content);
   const articleCategory = frontmatter.category;
@@ -113,7 +112,7 @@ export default async function BlogPostPage({ params }: BlogPageProps) {
     ? CATEGORIES[articleCategory as keyof typeof CATEGORIES]
     : undefined;
   const breadcrumbs = [
-    { label: "文章", href: "/" },
+    { label: "文章", href: "/blog" },
     ...(articleCategory
       ? [
           {
@@ -137,6 +136,7 @@ export default async function BlogPostPage({ params }: BlogPageProps) {
           </div>
 
           <div className="mb-4 flex flex-wrap items-center gap-3 font-mono">
+            {brand && <BrandIcon name={brand} size={22} />}
             {frontmatter.category && (
               <span className="px-3 py-1 rounded-full bg-orange-50 text-orange-700 dark:bg-orange-900/30 dark:text-orange-300 text-xs font-semibold">
                 {frontmatter.category}

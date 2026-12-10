@@ -14,7 +14,7 @@ export default function CategoryCard() {
             <Link
               key={category.name}
               href={`/blog/${key}`}
-              className="px-3 py-2 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
+              className="px-3 py-2 rounded-lg text-sm font-medium text-gray-700 dark:text-gray-300 hover:bg-[var(--site-hover-tint)] hover:text-[var(--site-hover)] transition-colors"
             >
               {category.name}
             </Link>

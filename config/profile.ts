@@ -1,8 +1,10 @@
 export const PROFILE = {
   name: 'Elemen',
-  location: '成都',
-  email: '3242388085@qq.com',
-  bio: '大家好，我是 Elemen，主要方向是前端开发与区块链合约开发。目前也正在学习AI和全栈相关，欢迎一起交流～笨鸟先飞，希望可以学到更多的东西。',
+  // 暂不展示头像，后续填入真人照片的本地路径。
+  avatar: null as string | null,
+  location: 'china',
+  email: 'lsenve3@gmail.com',
+  bio: '想学的东西很多，想做的东西也是，希望有一天能够拥有选择的自由。',
 
   // about 页和首页 SelfCard 共用的身份标签
   tags: [
@@ -46,8 +48,18 @@ export const PROFILE = {
   ],
 
   skills: [
-    'HTML / CSS / JavaScript / TypeScript / Tailwind CSS',
-    'Next.js / Vite / React',
-    'Solidity / Move',
+    { name: 'Web fundamentals', icon: 'web', color: 'green', items: ['HTML', 'CSS', 'JavaScript', 'TypeScript', 'Tailwind CSS'] },
+    { name: 'Frameworks & tools', icon: 'snippets', color: 'blue', items: ['React', 'Next.js', 'Vite'] },
+    { name: 'Smart contracts', icon: 'chain', color: 'purple', items: ['Solidity', 'Move'] },
+  ],
+
+  // 雷达图仅展示相对轮廓，不显示数字评分。
+  abilities: [
+    { name: 'Frontend', strength: 0.6 },
+    { name: 'Engineering', strength: 0.4 },
+    { name: 'AI & Agents', strength: 0.4 },
+    { name: 'Backend', strength: 0.4 },
+    { name: 'Web3', strength: 0.2 },
+    { name: 'Product & Growth', strength: 0.5 },
   ],
 } as const;

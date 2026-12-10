@@ -15,6 +15,7 @@
 .cms-copy .cms-image-unavailable { display: block; padding: 18px; border: 1px dashed #bbb; color: #9e532e; font-size: 14px; }
 .cms-copy pre { white-space: pre; overflow-wrap: normal; tab-size: 2; }
 .cms-copy a { text-decoration: underline; text-underline-offset: 4px; }
+.cms-copy a:hover { color: var(--site-hover); text-decoration-color: currentColor; }
 .cms-copy .cms-citation {
   position: relative;
   top: -.5em;

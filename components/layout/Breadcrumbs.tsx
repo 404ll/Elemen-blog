@@ -24,7 +24,7 @@ export default function Breadcrumbs({ items }: { items: BreadcrumbItem[] }) {
               {item.href && !isCurrent ? (
                 <Link
                   href={item.href}
-                  className="rounded-sm transition-colors hover:text-[#a45e3f] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#c45330] dark:hover:text-stone-100"
+                  className="rounded-sm transition-colors hover:text-[var(--site-hover)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[var(--site-hover)]"
                 >
                   {item.label}
                 </Link>

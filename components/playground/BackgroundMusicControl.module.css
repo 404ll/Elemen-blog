@@ -1,0 +1,5 @@
+.control { position: fixed; right: 16px; bottom: calc(80px + env(safe-area-inset-bottom)); z-index: 45; display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 8px 13px; border-radius: 25px 23px 24px 21px; background: var(--site-ink); color: var(--site-background); font: 400 15px/1.5 var(--font-hand); transition: background-color 160ms, transform 160ms; }
+.control svg { width: 12px; height: 12px; flex-shrink: 0; }
+.control:hover { background: var(--site-hover); transform: rotate(-4deg); }
+.control:focus-visible { outline: 1.5px dashed var(--site-hover); outline-offset: 5px; }
+@media (prefers-reduced-motion: reduce) { .control { transition: none; } .control:hover { transform: none; } }

@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { ThemeProvider } from "@/provider/ThemeProvider";
+import { MusicProvider } from "@/provider/MusicProvider";
+import BackgroundMusicControl from "@/components/playground/BackgroundMusicControl";
+import MusicScene from "@/components/playground/MusicScene";
 import Navbar from "@/components/layout/Navbar";
 import ObservabilityClient from "@/components/ui/ObservabilityClient";
 import localFont from "next/font/local";
@@ -20,6 +23,15 @@ const monoFont = localFont({
   display: 'swap',
   weight: '100 900',
 });
+const handFont = localFont({
+  src: [
+    { path: './fonts/Sour_Gummy/SourGummy-Regular.ttf', weight: '400', style: 'normal' },
+    { path: './fonts/Sour_Gummy/SourGummy-SemiBold.ttf', weight: '600', style: 'normal' },
+  ],
+  variable: '--font-sour-gummy',
+  display: 'swap',
+});
+
 export const metadata: Metadata = {
   title: {
     default: "Elemen / 个人知识库",
@@ -34,14 +46,19 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="zh-CN" suppressHydrationWarning>
+    <html lang="zh-CN" data-scroll-behavior="smooth" suppressHydrationWarning>
       <body
-        className={`${bitcountFont.variable} ${monoFont.variable} antialiased`}
+        className={`${bitcountFont.variable} ${monoFont.variable} ${handFont.variable} antialiased`}
       >
         <ThemeProvider>
           <ObservabilityClient />
-          <Navbar />
-          {children}
+          <MusicProvider>
+            <MusicScene>
+              <Navbar />
+              {children}
+              <BackgroundMusicControl />
+            </MusicScene>
+          </MusicProvider>
         </ThemeProvider>
       </body>
     </html>

@@ -100,7 +100,7 @@ function Diagram({ chart }: { chart: string }) {
     <figure className="not-prose my-8 min-w-0 overflow-hidden rounded-xl border border-stone-200 dark:border-stone-700" data-mermaid-status={status}>
       <div className="flex items-center justify-between gap-3 border-b border-stone-200 bg-stone-50 px-4 py-2 text-xs dark:border-stone-700 dark:bg-stone-900">
         <span className="font-mono text-stone-500 dark:text-stone-400">Mermaid</span>
-        <button type="button" onClick={() => setExpanded((value) => !value)} disabled={status !== "ready"} aria-pressed={expanded} className="rounded px-2 py-1 font-medium text-stone-700 hover:bg-stone-200 focus-visible:outline-2 disabled:opacity-40 dark:text-stone-200 dark:hover:bg-stone-800">
+        <button type="button" onClick={() => setExpanded((value) => !value)} disabled={status !== "ready"} aria-pressed={expanded} className="rounded px-2 py-1 font-medium text-stone-700 enabled:hover:bg-[var(--site-hover-tint)] enabled:hover:text-[var(--site-hover)] focus-visible:outline-2 disabled:opacity-40 dark:text-stone-200">
           {expanded ? "Fit width" : "Actual size"}
         </button>
       </div>

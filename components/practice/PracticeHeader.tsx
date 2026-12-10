@@ -3,6 +3,8 @@ import { ArrowUpRight } from "lucide-react";
 import { DIFFICULTY_LABELS, PRACTICE_COLLECTIONS } from "@/lib/practice/categories";
 import type { PracticeProblemMeta, PracticeCollection } from "@/lib/practice/types";
 
+const titleSegmenter = new Intl.Segmenter("zh-CN", { granularity: "word" });
+
 export default function PracticeHeader({ problem, collection, groupTitle, sourceUrl }: {
   problem: PracticeProblemMeta;
   collection: PracticeCollection;
@@ -15,7 +17,7 @@ export default function PracticeHeader({ problem, collection, groupTitle, source
         <p className="practice-breadcrumb">{PRACTICE_COLLECTIONS[collection].title}<span>/</span>{groupTitle}</p>
         <Link href={sourceUrl} target="_blank" rel="noopener noreferrer" className="practice-source-link" aria-label="在 GitHub 查看源码（新窗口）">GitHub <ArrowUpRight size={14} aria-hidden="true" /></Link>
       </div>
-      <h2>{problem.title}</h2>
+      <h2>{Array.from(titleSegmenter.segment(problem.title), ({ segment, index }) => <span key={index} className="practice-title-word">{segment}</span>)}</h2>
       <div className="practice-meta">
         {collection === "handwriting" && <span className="practice-difficulty">{DIFFICULTY_LABELS[problem.difficulty]}</span>}
         {problem.tags?.filter(tag => tag !== "手写").map(tag => <span key={tag}>{tag}</span>)}
